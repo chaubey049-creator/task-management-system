@@ -266,7 +266,6 @@
             }
         }
 
-        /* ===== Welcome Message ===== */
         .welcome {
             font-size: 18px;
             color: var(--text);
@@ -282,6 +281,35 @@
             color: #a8958a;
             padding: 30px 0;
         }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: var(--card);
+            padding: 14px 24px;
+            border-radius: 14px;
+            box-shadow: var(--shadow);
+            border-left: 5px solid var(--success);
+            display: none;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            display: block;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(30px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
     </style>
 </head>
 <body>
@@ -296,7 +324,7 @@
             <div id="loginForm" class="auth-form">
                 <input type="email" id="loginEmail" placeholder="Email" value="test@test.com" />
                 <input type="password" id="loginPassword" placeholder="Password" value="123456" />
-                <button class="btn" onclick="login()">Login</button>
+                <button class="btn" onclick="handleLogin()">Login</button>
                 <div class="auth-toggle">
                     Don't have an account? <span onclick="showRegister()">Register</span>
                 </div>
@@ -306,7 +334,7 @@
                 <input type="text" id="regName" placeholder="Full Name" />
                 <input type="email" id="regEmail" placeholder="Email" />
                 <input type="password" id="regPassword" placeholder="Password" />
-                <button class="btn" onclick="register()">Register</button>
+                <button class="btn" onclick="handleRegister()">Register</button>
                 <div class="auth-toggle">
                     Already have an account? <span onclick="showLogin()">Login</span>
                 </div>
@@ -318,7 +346,7 @@
 
             <div class="logout-area">
                 <span class="welcome">👋 Welcome, <strong id="userName">User</strong>!</span>
-                <button onclick="logout()">Logout</button>
+                <button onclick="handleLogout()">Logout</button>
             </div>
 
             <!-- Add Task -->
@@ -331,12 +359,14 @@
 
             <!-- Task List -->
             <div id="taskList"></div>
-
             <div class="empty-msg" id="emptyMsg">✨ No tasks yet. Add one above!</div>
 
         </div>
 
     </div>
+
+    <!-- ===== TOAST ===== -->
+    <div class="toast" id="toast"></div>
 
     <script>
         // ============================================================
@@ -344,6 +374,19 @@
         // ============================================================
         let currentUser = null;
         let tasks = [];
+
+        // ============================================================
+        // TOAST
+        // ============================================================
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            clearTimeout(toast._timeout);
+            toast._timeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
 
         // ============================================================
         // AUTH
@@ -358,45 +401,48 @@
             document.getElementById('loginForm').classList.remove('hidden');
         }
 
-        function register() {
+        function handleRegister() {
             const name = document.getElementById('regName').value.trim();
             const email = document.getElementById('regEmail').value.trim();
             const password = document.getElementById('regPassword').value.trim();
 
             if (!name || !email || !password) {
-                alert('Please fill all fields!');
+                showToast('Please fill all fields!');
                 return;
             }
 
-            // Save user to localStorage
-            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const users = JSON.parse(localStorage.getItem('taskUsers') || '[]');
             if (users.find(u => u.email === email)) {
-                alert('Email already registered!');
+                showToast('Email already registered!');
                 return;
             }
 
             users.push({ name, email, password });
-            localStorage.setItem('users', JSON.stringify(users));
-
-            alert('Registration successful! Please login.');
+            localStorage.setItem('taskUsers', JSON.stringify(users));
+            showToast('Registration successful! Please login.');
             showLogin();
+            document.getElementById('loginEmail').value = email;
+            document.getElementById('loginPassword').value = '';
         }
 
-        function login() {
+        function handleLogin() {
             const email = document.getElementById('loginEmail').value.trim();
             const password = document.getElementById('loginPassword').value.trim();
 
-            const users = JSON.parse(localStorage.getItem('users') || '[]');
-            const user = users.find(u => u.email === email && u.password === password);
+            const users = JSON.parse(localStorage.getItem('taskUsers') || '[]');
 
+            // Auto-create default user if none exists
+            if (users.length === 0) {
+                localStorage.setItem('taskUsers', JSON.stringify([
+                    { name: 'Demo User', email: 'test@test.com', password: '123456' }
+                ]));
+                showToast('Default user created! Use test@test.com / 123456');
+                return;
+            }
+
+            const user = users.find(u => u.email === email && u.password === password);
             if (!user) {
-                // Auto-create default user if none exists
-                if (users.length === 0) {
-                    localStorage.setItem('users', JSON.stringify([{ name: 'Demo User', email: 'test@test.com', password: '123456' }]));
-                    alert('Default user created! Use test@test.com / 123456');
-                    return;
-                }
-                alert('Invalid credentials!');
+                showToast('Invalid credentials!');
                 return;
             }
 
@@ -407,28 +453,31 @@
 
             loadTasks();
             renderTasks();
+            showToast(`👋 Welcome, ${user.name}!`);
         }
 
-        function logout() {
+        function handleLogout() {
             currentUser = null;
+            tasks = [];
             document.getElementById('authSection').classList.remove('hidden');
             document.getElementById('taskArea').classList.add('hidden');
-            tasks = [];
+            document.getElementById('loginPassword').value = '';
             renderTasks();
+            showToast('👋 Logged out');
         }
 
         // ============================================================
-        // TASKS
+        // TASKS - FIXED
         // ============================================================
         function loadTasks() {
-            const all = JSON.parse(localStorage.getItem('tasks') || '{}');
+            const all = JSON.parse(localStorage.getItem('taskData') || '{}');
             tasks = all[currentUser?.email] || [];
         }
 
         function saveTasks() {
-            const all = JSON.parse(localStorage.getItem('tasks') || '{}');
+            const all = JSON.parse(localStorage.getItem('taskData') || '{}');
             all[currentUser.email] = tasks;
-            localStorage.setItem('tasks', JSON.stringify(all));
+            localStorage.setItem('taskData', JSON.stringify(all));
         }
 
         function addTask() {
@@ -437,30 +486,37 @@
             const dueDate = document.getElementById('taskDate').value;
 
             if (!title) {
-                alert('Please enter a task title!');
+                showToast('Please enter a task title!');
                 return;
             }
 
-            tasks.push({
+            const newTask = {
                 id: Date.now(),
-                title,
-                description,
-                dueDate,
+                title: title,
+                description: description,
+                dueDate: dueDate,
                 completed: false,
                 createdAt: new Date().toISOString()
-            });
+            };
 
+            tasks.push(newTask);
             saveTasks();
             renderTasks();
+
+            // Clear inputs
             document.getElementById('taskTitle').value = '';
             document.getElementById('taskDesc').value = '';
             document.getElementById('taskDate').value = '';
+
+            showToast('✅ Task added successfully!');
         }
 
         function deleteTask(id) {
+            if (!confirm('Delete this task?')) return;
             tasks = tasks.filter(t => t.id !== id);
             saveTasks();
             renderTasks();
+            showToast('🗑 Task deleted');
         }
 
         function toggleComplete(id) {
@@ -469,6 +525,7 @@
                 task.completed = !task.completed;
                 saveTasks();
                 renderTasks();
+                showToast(task.completed ? '✅ Task completed!' : '↩ Task undone');
             }
         }
 
@@ -476,7 +533,7 @@
             const container = document.getElementById('taskList');
             const emptyMsg = document.getElementById('emptyMsg');
 
-            if (tasks.length === 0) {
+            if (!tasks || tasks.length === 0) {
                 container.innerHTML = '';
                 emptyMsg.classList.remove('hidden');
                 return;
@@ -502,17 +559,19 @@
         }
 
         // ============================================================
-        // AUTO-LOGIN (if already logged in)
+        // AUTO-LOGIN CHECK
         // ============================================================
         window.onload = function() {
             // Pre-fill default credentials
             document.getElementById('loginEmail').value = 'test@test.com';
             document.getElementById('loginPassword').value = '123456';
 
-            // Check if user exists
-            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            // Create default user if none exists
+            const users = JSON.parse(localStorage.getItem('taskUsers') || '[]');
             if (users.length === 0) {
-                localStorage.setItem('users', JSON.stringify([{ name: 'Demo User', email: 'test@test.com', password: '123456' }]));
+                localStorage.setItem('taskUsers', JSON.stringify([
+                    { name: 'Demo User', email: 'test@test.com', password: '123456' }
+                ]));
             }
         };
     </script>
