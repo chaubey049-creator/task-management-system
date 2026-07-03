@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TaskFlow - Task Management</title>
+    <style>
+        /* ===== COLORS (No Blue/Black) ===== */
+        :root {
+            --bg: #FFF9F0;
+            --card: #FFFFFF;
+            --primary: #FFB5A0;
+            --secondary: #FDD8B5;
+            --accent: #F7C5A8;
+            --text: #4A3F3A;
+            --btn: #E8A87C;
+            --btn-hover: #D48C6B;
+            --shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+            --border-radius: 20px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .app-container {
+            max-width: 700px;
+            width: 100%;
+            background: var(--card);
+            border-radius: var(--border-radius);
+            padding: 30px;
+            box-shadow: var(--shadow);
+        }
+
+        h1 {
+            color: #D48C6B;
+            font-size: 28px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* ===== Auth Forms ===== */
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .auth-form input {
+            padding: 12px 16px;
+            border: 2px solid #f0e3d8;
+            border-radius: 14px;
+            font-size: 16px;
+            background: #fcf8f4;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .auth-form input:focus {
+            border-color: var(--primary);
+        }
+
+        .auth-form .btn {
+            background: var(--btn);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 40px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .auth-form .btn:hover {
+            background: var(--btn-hover);
+        }
+
+        .auth-toggle {
+            text-align: center;
+            margin-top: 8px;
+            color: var(--text);
+        }
+
+        .auth-toggle span {
+            color: #D48C6B;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* ===== Task Input ===== */
+        .task-input-area {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .task-input-area input,
+        .task-input-area select {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #f0e3d8;
+            border-radius: 14px;
+            font-size: 15px;
+            background: #fcf8f4;
+            outline: none;
+            min-width: 120px;
+        }
+
+        .task-input-area input:focus,
+        .task-input-area select:focus {
+            border-color: var(--primary);
+        }
+
+        .task-input-area .btn {
+            background: var(--btn);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+
+        .task-input-area .btn:hover {
+            background: var(--btn-hover);
+        }
+
+        /* ===== Task List ===== */
+        .task-item {
+            background: var(--bg);
+            border-radius: 16px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-left: 6px solid var(--primary);
+        }
+
+        .task-item.completed {
+            border-left-color: #B5D3A8;
+            opacity: 0.7;
+        }
+
+        .task-item .task-info {
+            flex: 1;
+        }
+
+        .task-item .task-info h3 {
+            font-size: 17px;
+            color: var(--text);
+        }
+
+        .task-item .task-info p {
+            font-size: 14px;
+            color: #6b5f59;
+            margin-top: 2px;
+        }
+
+        .task-item .task-info small {
+            font-size: 12px;
+            color: #a8958a;
+        }
+
+        .task-item .task-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .task-item .task-actions button {
+            background: var(--btn);
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .task-item .task-actions button:hover {
+            background: var(--btn-hover);
+        }
+
+        .task-item .task-actions .delete-btn {
+            background: #e8b4b4;
+        }
+
+        .task-item .task-actions .delete-btn:hover {
+            background: #d49a9a;
+        }
+
+        .task-item .task-actions .complete-btn {
+            background: #b5d3a8;
+        }
+
+        .task-item .task-actions .complete-btn:hover {
+            background: #9cc08a;
+        }
+
+        /* ===== Logout ===== */
+        .logout-area {
+            text-align: right;
+            margin-bottom: 16px;
+        }
+
+        .logout-area button {
+            background: #e8b4b4;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .logout-area button:hover {
+            background: #d49a9a;
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 500px) {
+            .app-container {
+                padding: 18px;
+            }
+
+            .task-input-area {
+                flex-direction: column;
+            }
+
+            .task-item {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .task-item .task-actions {
+                justify-content: flex-start;
+            }
+        }
+
+        /* ===== Welcome Message ===== */
+        .welcome {
+            font-size: 18px;
+            color: var(--text);
+            margin-bottom: 16px;
+        }
+
+        .welcome strong {
+            color: #D48C6B;
+        }
+
+        .empty-msg {
+            text-align: center;
+            color: #a8958a;
+            padding: 30px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container" id="app">
+
+        <!-- ===== HEADER ===== -->
+        <h1>📋 TaskFlow</h1>
+
+        <!-- ===== AUTH SECTION ===== -->
+        <div id="authSection">
+            <div id="loginForm" class="auth-form">
+                <input type="email" id="loginEmail" placeholder="Email" value="test@test.com" />
+                <input type="password" id="loginPassword" placeholder="Password" value="123456" />
+                <button class="btn" onclick="login()">Login</button>
+                <div class="auth-toggle">
+                    Don't have an account? <span onclick="showRegister()">Register</span>
+                </div>
+            </div>
+
+            <div id="registerForm" class="auth-form hidden">
+                <input type="text" id="regName" placeholder="Full Name" />
+                <input type="email" id="regEmail" placeholder="Email" />
+                <input type="password" id="regPassword" placeholder="Password" />
+                <button class="btn" onclick="register()">Register</button>
+                <div class="auth-toggle">
+                    Already have an account? <span onclick="showLogin()">Login</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== TASK AREA (Hidden until logged in) ===== -->
+        <div id="taskArea" class="hidden">
+
+            <div class="logout-area">
+                <span class="welcome">👋 Welcome, <strong id="userName">User</strong>!</span>
+                <button onclick="logout()">Logout</button>
+            </div>
+
+            <!-- Add Task -->
+            <div class="task-input-area">
+                <input type="text" id="taskTitle" placeholder="Task title..." />
+                <input type="text" id="taskDesc" placeholder="Description (optional)" />
+                <input type="date" id="taskDate" />
+                <button class="btn" onclick="addTask()">➕ Add</button>
+            </div>
+
+            <!-- Task List -->
+            <div id="taskList"></div>
+
+            <div class="empty-msg" id="emptyMsg">✨ No tasks yet. Add one above!</div>
+
+        </div>
+
+    </div>
+
+    <script>
+        // ============================================================
+        // DATA
+        // ============================================================
+        let currentUser = null;
+        let tasks = [];
+
+        // ============================================================
+        // AUTH
+        // ============================================================
+        function showRegister() {
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('registerForm').classList.remove('hidden');
+        }
+
+        function showLogin() {
+            document.getElementById('registerForm').classList.add('hidden');
+            document.getElementById('loginForm').classList.remove('hidden');
+        }
+
+        function register() {
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const password = document.getElementById('regPassword').value.trim();
+
+            if (!name || !email || !password) {
+                alert('Please fill all fields!');
+                return;
+            }
+
+            // Save user to localStorage
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            if (users.find(u => u.email === email)) {
+                alert('Email already registered!');
+                return;
+            }
+
+            users.push({ name, email, password });
+            localStorage.setItem('users', JSON.stringify(users));
+
+            alert('Registration successful! Please login.');
+            showLogin();
+        }
+
+        function login() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const user = users.find(u => u.email === email && u.password === password);
+
+            if (!user) {
+                // Auto-create default user if none exists
+                if (users.length === 0) {
+                    localStorage.setItem('users', JSON.stringify([{ name: 'Demo User', email: 'test@test.com', password: '123456' }]));
+                    alert('Default user created! Use test@test.com / 123456');
+                    return;
+                }
+                alert('Invalid credentials!');
+                return;
+            }
+
+            currentUser = user;
+            document.getElementById('userName').textContent = user.name;
+            document.getElementById('authSection').classList.add('hidden');
+            document.getElementById('taskArea').classList.remove('hidden');
+
+            loadTasks();
+            renderTasks();
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('authSection').classList.remove('hidden');
+            document.getElementById('taskArea').classList.add('hidden');
+            tasks = [];
+            renderTasks();
+        }
+
+        // ============================================================
+        // TASKS
+        // ============================================================
+        function loadTasks() {
+            const all = JSON.parse(localStorage.getItem('tasks') || '{}');
+            tasks = all[currentUser?.email] || [];
+        }
+
+        function saveTasks() {
+            const all = JSON.parse(localStorage.getItem('tasks') || '{}');
+            all[currentUser.email] = tasks;
+            localStorage.setItem('tasks', JSON.stringify(all));
+        }
+
+        function addTask() {
+            const title = document.getElementById('taskTitle').value.trim();
+            const description = document.getElementById('taskDesc').value.trim();
+            const dueDate = document.getElementById('taskDate').value;
+
+            if (!title) {
+                alert('Please enter a task title!');
+                return;
+            }
+
+            tasks.push({
+                id: Date.now(),
+                title,
+                description,
+                dueDate,
+                completed: false,
+                createdAt: new Date().toISOString()
+            });
+
+            saveTasks();
+            renderTasks();
+            document.getElementById('taskTitle').value = '';
+            document.getElementById('taskDesc').value = '';
+            document.getElementById('taskDate').value = '';
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveTasks();
+            renderTasks();
+        }
+
+        function toggleComplete(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                saveTasks();
+                renderTasks();
+            }
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('taskList');
+            const emptyMsg = document.getElementById('emptyMsg');
+
+            if (tasks.length === 0) {
+                container.innerHTML = '';
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+
+            emptyMsg.classList.add('hidden');
+
+            container.innerHTML = tasks.map(task => `
+                    <div class="task-item ${task.completed ? 'completed' : ''}">
+                        <div class="task-info">
+                            <h3>${task.title} ${task.completed ? '✅' : ''}</h3>
+                            ${task.description ? `<p>${task.description}</p>` : ''}
+                            ${task.dueDate ? `<small>📅 ${new Date(task.dueDate).toDateString()}</small>` : ''}
+                        </div>
+                        <div class="task-actions">
+                            <button class="complete-btn" onclick="toggleComplete(${task.id})">
+                                ${task.completed ? '↩ Undo' : '✅ Done'}
+                            </button>
+                            <button class="delete-btn" onclick="deleteTask(${task.id})">🗑 Delete</button>
+                        </div>
+                    </div>
+                `).join('');
+        }
+
+        // ============================================================
+        // AUTO-LOGIN (if already logged in)
+        // ============================================================
+        window.onload = function() {
+            // Pre-fill default credentials
+            document.getElementById('loginEmail').value = 'test@test.com';
+            document.getElementById('loginPassword').value = '123456';
+
+            // Check if user exists
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            if (users.length === 0) {
+                localStorage.setItem('users', JSON.stringify([{ name: 'Demo User', email: 'test@test.com', password: '123456' }]));
+            }
+        };
+    </script>
+
+</body>
+</html>
